@@ -1,0 +1,17 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import * as L from '../src/logic.js';
+const m = { id: '1', label: 'Fed cut Dec', yes: 0.6 };
+test('bet YES math', () => { const r = L.openBet(L.fresh(), m, 'yes', 30); assert.equal(r.acct.cash, 970); assert.ok(Math.abs(r.pos.shares - 50) < 1e-9);
+  assert.ok(Math.abs(L.value(r.pos, { 1: 0.9 }, {}) - 45) < 1e-9); });
+test('bet NO uses 1-yes', () => { const r = L.openBet(L.fresh(), m, 'no', 20); assert.ok(Math.abs(r.pos.entry - 0.4) < 1e-9); assert.ok(Math.abs(r.pos.shares - 50) < 1e-9); });
+test('limits', () => { assert.ok(L.openBet(L.fresh(), m, 'yes', 101).err); assert.ok(L.openBet(L.fresh(), m, 'yes', 0).err);
+  assert.ok(L.openBet({ cash: 5, pos: [], n: 0 }, m, 'yes', 10).err); assert.ok(L.openBet(L.fresh(), { id: '2', label: 'x', yes: 0.99 }, 'yes', 10).err); });
+test('perp long and short, floor at zero', () => { const q = { coin: 'BTC', px: 100 }; const a = L.openPerp(L.fresh(), q, 'long', 100).pos; const b = L.openPerp(L.fresh(), q, 'short', 100).pos;
+  assert.ok(Math.abs(L.value(a, {}, { BTC: 110 }) - 110) < 1e-9); assert.ok(Math.abs(L.value(b, {}, { BTC: 110 }) - 90) < 1e-9); assert.equal(L.value(b, {}, { BTC: 250 }), 0); });
+test('close pays out and reports pnl', () => { const o = L.openBet(L.fresh(), m, 'yes', 30); const c = L.close(o.acct, o.pos.k, { 1: 0.9 }, {});
+  assert.ok(Math.abs(c.acct.cash - 1015) < 1e-9); assert.ok(Math.abs(c.pnl - 15) < 1e-9); assert.equal(c.acct.pos.length, 0); });
+test('close without live price refuses', () => { const o = L.openBet(L.fresh(), m, 'yes', 30); assert.ok(L.close(o.acct, o.pos.k, {}, {}).err); });
+test('equity counts unknown at cost', () => { const o = L.openBet(L.fresh(), m, 'yes', 30); const e = L.equity(o.acct, {}, {}); assert.equal(e.equity, 1000); assert.equal(e.unknown, 1); });
+test('sanitize bad data', () => { assert.equal(L.sanitize(null).cash, 1000); assert.equal(L.sanitize({ cash: 'x', pos: [] }).cash, 1000); });
+test('format and wrap', () => { assert.equal(L.fmtPct(0.0123), '+1.2%'); assert.equal(L.fmtSigned(-2.5), '-$2.50'); assert.equal(L.cents(0.624), '62c');
+  assert.deepEqual(L.wrap('aaa bbb ccc', 7), ['aaa bbb', 'ccc']); assert.equal(L.clip('abcdef', 4), 'abc~'); });
