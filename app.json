@@ -1,0 +1,17 @@
+{
+  "package_id": "com.jarvis184.headsupmarkets",
+  "edition": "202601",
+  "name": "Heads Up Markets",
+  "version": "1.0.0",
+  "min_app_version": "2.2.10",
+  "min_sdk_version": "0.0.16",
+  "entrypoint": "index.html",
+  "permissions": [
+    {
+      "name": "network",
+      "desc": "Reads live Polymarket odds and Hyperliquid prices through the app's own server, and sends a short voice command for transcription.",
+      "whitelist": ["https://bounty-uncle-g2-b626w.sprites.app"]
+    }
+  ],
+  "supported_languages": ["en"]
+}
